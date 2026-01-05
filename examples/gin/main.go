@@ -29,6 +29,11 @@ func main() {
 			RepoURL: "https://github.com/nerdneilsfield/RSSHub-Gateway",
 			Ref:     "master",
 		},
+		Assets: repowiki.AssetConfig{
+			KaTeX: repowiki.KaTeXConfig{
+				Enabled: true,
+			},
+		},
 	})
 	if err != nil {
 		log.Fatalf("failed to create handler: %v", err)
