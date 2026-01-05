@@ -5,27 +5,72 @@
 [![Go Test](https://github.com/nerdneilsfield/go-embed-qorder-wiki/actions/workflows/go-test.yml/badge.svg)](https://github.com/nerdneilsfield/go-embed-qorder-wiki/actions/workflows/go-test.yml)
 
 ## 概述
-这是一个 **Go 库**，用于将 Qoder 生成的 RepoWiki 以 embed 方式打包进二进制，并在运行时通过可挂载的子路由（如 `/wiki`）对外提供浏览。
+这是一个 **Go 库**，用于将 Qoder RepoWiki（Markdown + Mermaid + 代码引用）以 embed 方式打包进二进制，并通过子路由（如 `/wiki`）对外提供浏览。
 
-## MVP 目标
-- `New(cfg Config) (http.Handler, error)`：返回相对根 Handler（不感知 mount path）
-- 支持 Markdown 渲染与 Mermaid（client-side）
-- 将 `file://...#Lx-Ly` 改写为 GitHub `blob/{ref}` 链接
-- 内置静态资源（`/_assets/wiki.css`、`/_assets/mermaid.min.js`）
-- Gin/Fiber 轻薄适配层（仅做 `StripPrefix`）
+## 安装
+```bash
+go get github.com/nerdneilsfield/go-embed-qorder-wiki
+```
 
-## 关键约定
-- 挂载路径由业务路由决定，`Config` 中不包含 mount path
-- 默认拒绝 path traversal（含编码变体）
-- 默认不提供目录 listing
-- 资源不依赖外网 CDN
+## 快速开始（net/http）
+```go
+package main
 
-## 项目状态
-WIP，规范以 Notion 中 PRD/MVP/TDD 为准。
+import (
+    "embed"
+    "io/fs"
+    "log"
+    "net/http"
 
-## 资料
-- OpenSpec：`openspec/project.md`
-- Notion：项目中的 PRD/MVP/TDD 页面
+    "github.com/nerdneilsfield/go-embed-qorder-wiki"
+)
+
+//go:embed .qoder/repowiki/zh/**
+var wikiFS embed.FS
+
+func main() {
+    sub, err := fs.Sub(wikiFS, ".qoder/repowiki/zh")
+    if err != nil {
+        log.Fatalf("failed to sub fs: %v", err)
+    }
+
+    handler, err := repowiki.New(repowiki.Config{
+        FS:         sub,
+        Root:       ".",
+        ContentDir: "content",
+        Home:       "主页.md",
+        Git: repowiki.GitSource{
+            RepoURL: "https://github.com/org/repo",
+            Ref:     "main",
+        },
+    })
+    if err != nil {
+        log.Fatalf("failed to create handler: %v", err)
+    }
+
+    mux := http.NewServeMux()
+    mux.Handle("/wiki/", http.StripPrefix("/wiki", handler))
+
+    log.Fatal(http.ListenAndServe(":8080", mux))
+}
+```
+
+## Gin / Fiber 集成
+Gin：
+```go
+router.GET("/wiki/*any", ginadapter.Wrap(handler, "/wiki"))
+```
+
+Fiber：
+```go
+app.All("/wiki/*", fiberadapter.Wrap(handler, "/wiki"))
+```
+
+## 配置说明
+- `Root` 必填，指向 RepoWiki 的语言目录（如 `.qoder/repowiki/zh`）。
+- `ContentDir` 默认 `content`。
+- `Home` 默认 `主页.md`。
+- 设置 `GitSource` 可将 `file://` 链接改写为 GitHub `blob/{ref}`。
 
 ## 资源配置（CDN + KaTeX）
 Mermaid 和 KaTeX 可选择本地资源或 CDN。启用 CDN 后如未提供 URL，会使用默认值。
@@ -54,3 +99,11 @@ cfg := repowiki.Config{
 - `assets/katex/katex.min.css`
 - `assets/katex/katex.min.js`
 - `assets/katex/auto-render.min.js`
+
+## 示例
+- Gin: `go run ./examples/gin`
+- Fiber: `go run ./examples/fiber`
+
+## 资料
+- OpenSpec：`openspec/project.md`
+- Notion：项目中的 PRD/MVP/TDD 页面

@@ -7,31 +7,72 @@
 English README. Chinese version: [README_ZH.md](README_ZH.md).
 
 ## Overview
-This is a **Go library** that embeds Qoder RepoWiki content into a single binary and serves it via an attachable sub-router (e.g. `/wiki`).
+This is a **Go library** that embeds Qoder RepoWiki content (Markdown + Mermaid + code links) into a single binary and serves it via a mountable sub-route (e.g. `/wiki`).
 
-## MVP Goals
-- `New(cfg Config) (http.Handler, error)` returns a relative-root handler (no mount path awareness)
-- Markdown rendering with Mermaid (client-side)
-- Rewrite `file://...#Lx-Ly` to GitHub `blob/{ref}` links
-- Built-in assets (`/_assets/wiki.css`, `/_assets/mermaid.min.js`)
-- Thin Gin/Fiber adapters (StripPrefix only)
+## Installation
+```bash
+go get github.com/nerdneilsfield/go-embed-qorder-wiki
+```
 
-## Conventions
-- Mount path is controlled by the host router; `Config` must not include it
-- Path traversal is rejected (including encoded variants)
-- Directory listing is disabled by default
-- No CDN dependency for assets
+## Quick Start (net/http)
+```go
+package main
 
-## Status
-WIP. Specs are driven by the PRD/MVP/TDD documents in the Notion project.
+import (
+    "embed"
+    "io/fs"
+    "log"
+    "net/http"
 
-## Docs
-- OpenSpec: `openspec/project.md`
-- Notion: PRD / MVP / TDD pages in the project workspace
+    "github.com/nerdneilsfield/go-embed-qorder-wiki"
+)
 
-## Examples
-- Gin: `go run ./examples/gin`
-- Fiber: `go run ./examples/fiber`
+//go:embed .qoder/repowiki/zh/**
+var wikiFS embed.FS
+
+func main() {
+    sub, err := fs.Sub(wikiFS, ".qoder/repowiki/zh")
+    if err != nil {
+        log.Fatalf("failed to sub fs: %v", err)
+    }
+
+    handler, err := repowiki.New(repowiki.Config{
+        FS:         sub,
+        Root:       ".",
+        ContentDir: "content",
+        Home:       "主页.md",
+        Git: repowiki.GitSource{
+            RepoURL: "https://github.com/org/repo",
+            Ref:     "main",
+        },
+    })
+    if err != nil {
+        log.Fatalf("failed to create handler: %v", err)
+    }
+
+    mux := http.NewServeMux()
+    mux.Handle("/wiki/", http.StripPrefix("/wiki", handler))
+
+    log.Fatal(http.ListenAndServe(":8080", mux))
+}
+```
+
+## Gin / Fiber Integration
+Gin:
+```go
+router.GET("/wiki/*any", ginadapter.Wrap(handler, "/wiki"))
+```
+
+Fiber:
+```go
+app.All("/wiki/*", fiberadapter.Wrap(handler, "/wiki"))
+```
+
+## Configuration Notes
+- `Root` is required and should point to the RepoWiki language folder (e.g. `.qoder/repowiki/zh`).
+- `ContentDir` defaults to `content`.
+- `Home` defaults to `主页.md`.
+- `GitSource` enables `file://` link rewrites to GitHub `blob/{ref}` URLs.
 
 ## Asset Options (CDN + KaTeX)
 Mermaid and KaTeX can be served from local assets or CDN. CDN URLs are optional; defaults are used when omitted.
@@ -60,3 +101,11 @@ Local KaTeX assets are expected at:
 - `assets/katex/katex.min.css`
 - `assets/katex/katex.min.js`
 - `assets/katex/auto-render.min.js`
+
+## Examples
+- Gin: `go run ./examples/gin`
+- Fiber: `go run ./examples/fiber`
+
+## Docs
+- OpenSpec: `openspec/project.md`
+- Notion: PRD / MVP / TDD pages in the project workspace

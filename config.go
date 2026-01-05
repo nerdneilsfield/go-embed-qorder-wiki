@@ -11,22 +11,22 @@ type GitSource struct {
 
 // MermaidConfig configures Mermaid asset loading.
 type MermaidConfig struct {
-	UseCDN bool
-	CDNURL string
+	UseCDN bool   // use CDN URL instead of local assets
+	CDNURL string // optional; uses default CDN when empty and UseCDN is true
 }
 
 // KaTeXCDNConfig provides KaTeX CDN URLs.
 type KaTeXCDNConfig struct {
-	CSS          string
-	JS           string
-	AutoRenderJS string
+	CSS          string // KaTeX CSS URL
+	JS           string // KaTeX JS URL
+	AutoRenderJS string // KaTeX auto-render script URL
 }
 
 // KaTeXConfig configures KaTeX rendering for math formulas.
 type KaTeXConfig struct {
-	Enabled bool
-	UseCDN  bool
-	CDN     KaTeXCDNConfig
+	Enabled bool          // enable KaTeX asset injection
+	UseCDN  bool          // use CDN URLs instead of local assets
+	CDN     KaTeXCDNConfig // optional; defaults applied when UseCDN is true
 }
 
 // AssetConfig configures optional assets (Mermaid and KaTeX).
