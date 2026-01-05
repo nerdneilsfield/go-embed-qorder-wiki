@@ -27,4 +27,5 @@ fmt: ## format go files
 
 .PHONY: lint
 lint: ## lint go files
-	golangci-lint run -c .golangci.yml
+	@mkdir -p .cache/go-build .cache/golangci-lint
+	GOCACHE="$(CURDIR)/.cache/go-build" GOLANGCI_LINT_CACHE="$(CURDIR)/.cache/golangci-lint" golangci-lint run -c .golangci.yml

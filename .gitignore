@@ -28,5 +28,6 @@ go.work.sum
 .vscode/
 .idea/
 dist/
+.cache/
 go-embed-qorder-wiki
 go-embed-qorder-wiki.exe

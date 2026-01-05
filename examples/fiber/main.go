@@ -5,9 +5,9 @@ import (
 	"io/fs"
 	"log"
 
-	fiberadapter "github.com/nerdneilsfield/go-embed-qorder-wiki/adapters/fiber"
-	"github.com/nerdneilsfield/go-embed-qorder-wiki"
 	"github.com/gofiber/fiber/v2"
+	repowiki "github.com/nerdneilsfield/go-embed-qorder-wiki"
+	fiberadapter "github.com/nerdneilsfield/go-embed-qorder-wiki/adapters/fiber"
 )
 
 //go:embed repowiki/**
@@ -26,7 +26,7 @@ func main() {
 		Home:       "项目概述.md",
 		Git: repowiki.GitSource{
 			RepoURL: "https://github.com/nerdneilsfield/RSSHub-Gateway",
-			Ref:     "main",
+			Ref:     "master",
 		},
 	})
 	if err != nil {
@@ -39,7 +39,7 @@ func main() {
 		return c.Redirect("/wiki/", fiber.StatusFound)
 	})
 
-	if err := app.Listen(":8081"); err != nil {
+	if err := app.Listen(":18081"); err != nil {
 		log.Fatalf("server failed: %v", err)
 	}
 }

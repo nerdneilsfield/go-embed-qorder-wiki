@@ -25,4 +25,5 @@ fmt:
 
 # run linter
 lint:
-    golangci-lint run -c .golangci.yml
+    mkdir -p .cache/go-build .cache/golangci-lint
+    GOCACHE="$(pwd)/.cache/go-build" GOLANGCI_LINT_CACHE="$(pwd)/.cache/golangci-lint" golangci-lint run -c .golangci.yml

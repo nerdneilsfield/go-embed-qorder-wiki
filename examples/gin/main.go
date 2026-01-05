@@ -6,9 +6,9 @@ import (
 	"log"
 	"net/http"
 
-	ginadapter "github.com/nerdneilsfield/go-embed-qorder-wiki/adapters/gin"
-	"github.com/nerdneilsfield/go-embed-qorder-wiki"
 	"github.com/gin-gonic/gin"
+	repowiki "github.com/nerdneilsfield/go-embed-qorder-wiki"
+	ginadapter "github.com/nerdneilsfield/go-embed-qorder-wiki/adapters/gin"
 )
 
 //go:embed repowiki/**
@@ -27,7 +27,7 @@ func main() {
 		Home:       "项目概述.md",
 		Git: repowiki.GitSource{
 			RepoURL: "https://github.com/nerdneilsfield/RSSHub-Gateway",
-			Ref:     "main",
+			Ref:     "master",
 		},
 	})
 	if err != nil {
@@ -40,7 +40,7 @@ func main() {
 		c.Redirect(http.StatusFound, "/wiki/")
 	})
 
-	if err := router.Run(":8080"); err != nil {
+	if err := router.Run(":18088"); err != nil {
 		log.Fatalf("server failed: %v", err)
 	}
 }
