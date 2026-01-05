@@ -28,3 +28,7 @@ WIP. Specs are driven by the PRD/MVP/TDD documents in the Notion project.
 ## Docs
 - OpenSpec: `openspec/project.md`
 - Notion: PRD / MVP / TDD pages in the project workspace
+
+## Examples
+- Gin: `go run ./examples/gin`
+- Fiber: `go run ./examples/fiber`
