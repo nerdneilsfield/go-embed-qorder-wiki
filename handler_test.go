@@ -113,6 +113,90 @@ func TestMermaidRendering(t *testing.T) {
 	}
 }
 
+func TestMermaidCDN(t *testing.T) {
+	h := newTestHandler(t, map[string]string{
+		"content/主页.md": "# Home\n",
+	}, Config{
+		Root: "repo",
+		Assets: AssetConfig{
+			Mermaid: MermaidConfig{
+				UseCDN: true,
+				CDNURL: "https://cdn.example/mermaid.min.js",
+			},
+		},
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if !strings.Contains(rec.Body.String(), "https://cdn.example/mermaid.min.js") {
+		t.Fatalf("expected mermaid CDN script include")
+	}
+}
+
+func TestKaTeXLocalAssets(t *testing.T) {
+	h := newTestHandler(t, map[string]string{
+		"content/主页.md": "# Math\n",
+	}, Config{
+		Root: "repo",
+		Assets: AssetConfig{
+			KaTeX: KaTeXConfig{
+				Enabled: true,
+			},
+		},
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "_assets/katex/katex.min.css") {
+		t.Fatalf("expected KaTeX CSS include")
+	}
+	if !strings.Contains(body, "_assets/katex/katex.min.js") {
+		t.Fatalf("expected KaTeX JS include")
+	}
+	if !strings.Contains(body, "_assets/katex/auto-render.min.js") {
+		t.Fatalf("expected KaTeX auto-render include")
+	}
+}
+
+func TestKaTeXCDNAssets(t *testing.T) {
+	h := newTestHandler(t, map[string]string{
+		"content/主页.md": "# Math\n",
+	}, Config{
+		Root: "repo",
+		Assets: AssetConfig{
+			KaTeX: KaTeXConfig{
+				Enabled: true,
+				UseCDN:  true,
+				CDN: KaTeXCDNConfig{
+					CSS:          "https://cdn.example/katex.min.css",
+					JS:           "https://cdn.example/katex.min.js",
+					AutoRenderJS: "https://cdn.example/auto-render.min.js",
+				},
+			},
+		},
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "https://cdn.example/katex.min.css") {
+		t.Fatalf("expected KaTeX CDN CSS include")
+	}
+	if !strings.Contains(body, "https://cdn.example/katex.min.js") {
+		t.Fatalf("expected KaTeX CDN JS include")
+	}
+	if !strings.Contains(body, "https://cdn.example/auto-render.min.js") {
+		t.Fatalf("expected KaTeX CDN auto-render include")
+	}
+}
+
 func TestFileLinkRewrite(t *testing.T) {
 	h := newTestHandler(t, map[string]string{
 		"content/主页.md": "[ref](file://internal/a.go#L1-L2)",

@@ -2,5 +2,5 @@ package repowiki
 
 import "embed"
 
-//go:embed assets/*
+//go:embed assets/**
 var embeddedAssets embed.FS

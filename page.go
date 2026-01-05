@@ -2,9 +2,26 @@ package repowiki
 
 import "bytes"
 
-func renderPage(body []byte, assetPrefix string) []byte {
+func renderPage(body []byte, assetPrefix string, assets AssetConfig) []byte {
 	cssPath := assetPrefix + "_assets/wiki.css"
 	mermaidPath := assetPrefix + "_assets/mermaid.min.js"
+	if assets.Mermaid.UseCDN && assets.Mermaid.CDNURL != "" {
+		mermaidPath = assets.Mermaid.CDNURL
+	}
+
+	katexEnabled := assets.KaTeX.Enabled
+	katexCSS := assetPrefix + "_assets/katex/katex.min.css"
+	katexJS := assetPrefix + "_assets/katex/katex.min.js"
+	katexAutoRenderJS := assetPrefix + "_assets/katex/auto-render.min.js"
+	if assets.KaTeX.UseCDN && assets.KaTeX.CDN.CSS != "" {
+		katexCSS = assets.KaTeX.CDN.CSS
+	}
+	if assets.KaTeX.UseCDN && assets.KaTeX.CDN.JS != "" {
+		katexJS = assets.KaTeX.CDN.JS
+	}
+	if assets.KaTeX.UseCDN && assets.KaTeX.CDN.AutoRenderJS != "" {
+		katexAutoRenderJS = assets.KaTeX.CDN.AutoRenderJS
+	}
 
 	var buf bytes.Buffer
 	buf.WriteString("<!doctype html>")
@@ -15,6 +32,11 @@ func renderPage(body []byte, assetPrefix string) []byte {
 	buf.WriteString("<link rel=\"stylesheet\" href=\"")
 	buf.WriteString(cssPath)
 	buf.WriteString("\" />")
+	if katexEnabled {
+		buf.WriteString("<link rel=\"stylesheet\" href=\"")
+		buf.WriteString(katexCSS)
+		buf.WriteString("\" />")
+	}
 	buf.WriteString("</head>")
 	buf.WriteString("<body>")
 	buf.WriteString("<main>")
@@ -23,8 +45,19 @@ func renderPage(body []byte, assetPrefix string) []byte {
 	buf.WriteString("<script src=\"")
 	buf.WriteString(mermaidPath)
 	buf.WriteString("\"></script>")
+	if katexEnabled {
+		buf.WriteString("<script src=\"")
+		buf.WriteString(katexJS)
+		buf.WriteString("\"></script>")
+		buf.WriteString("<script src=\"")
+		buf.WriteString(katexAutoRenderJS)
+		buf.WriteString("\"></script>")
+	}
 	buf.WriteString("<script>")
 	buf.WriteString("if (window.mermaid) { mermaid.initialize({ startOnLoad: true }); }")
+	if katexEnabled {
+		buf.WriteString("if (window.renderMathInElement) { renderMathInElement(document.body, { delimiters: [{left: \"$$\", right: \"$$\", display: true}, {left: \"$\", right: \"$\", display: false}] }); }")
+	}
 	buf.WriteString("</script>")
 	buf.WriteString("</body></html>")
 	return buf.Bytes()

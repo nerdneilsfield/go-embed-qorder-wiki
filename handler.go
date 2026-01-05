@@ -20,6 +20,7 @@ type handler struct {
 	contentDir    string
 	home          string
 	git           GitSource
+	assets        AssetConfig
 	enableDirList bool
 	enableDirIdx  bool
 	markdown      goldmark.Markdown
@@ -75,11 +76,14 @@ func New(cfg Config) (http.Handler, error) {
 		}
 	}
 
+	assets := normalizeAssets(cfg.Assets)
+
 	return &handler{
 		rootFS:        rootFS,
 		contentDir:    contentDir,
 		home:          home,
 		git:           cfg.Git,
+		assets:        assets,
 		enableDirList: cfg.EnableDirList,
 		enableDirIdx:  cfg.EnableDirIndex,
 		markdown:      newMarkdownRenderer(cfg.Git),
@@ -141,7 +145,7 @@ func (h *handler) serveMarkdown(w http.ResponseWriter, r *http.Request, contentP
 	}
 
 	assetPrefix := assetPrefixForPath(requestPath)
-	page := renderPage(body, assetPrefix)
+	page := renderPage(body, assetPrefix, h.assets)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -155,6 +159,12 @@ func (h *handler) serveAsset(w http.ResponseWriter, requestPath string) bool {
 	case "wiki.css":
 		contentType = "text/css; charset=utf-8"
 	case "mermaid.min.js":
+		contentType = "application/javascript"
+	case "katex/katex.min.css":
+		contentType = "text/css; charset=utf-8"
+	case "katex/katex.min.js":
+		contentType = "application/javascript"
+	case "katex/auto-render.min.js":
 		contentType = "application/javascript"
 	default:
 		return false

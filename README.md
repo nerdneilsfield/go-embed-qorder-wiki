@@ -32,3 +32,31 @@ WIP. Specs are driven by the PRD/MVP/TDD documents in the Notion project.
 ## Examples
 - Gin: `go run ./examples/gin`
 - Fiber: `go run ./examples/fiber`
+
+## Asset Options (CDN + KaTeX)
+Mermaid and KaTeX can be served from local assets or CDN. CDN URLs are optional; defaults are used when omitted.
+
+```go
+cfg := repowiki.Config{
+    Assets: repowiki.AssetConfig{
+        Mermaid: repowiki.MermaidConfig{
+            UseCDN: true,
+            CDNURL: "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js",
+        },
+        KaTeX: repowiki.KaTeXConfig{
+            Enabled: true,
+            UseCDN:  true,
+            CDN: repowiki.KaTeXCDNConfig{
+                CSS:          "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css",
+                JS:           "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js",
+                AutoRenderJS: "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js",
+            },
+        },
+    },
+}
+```
+
+Local KaTeX assets are expected at:
+- `assets/katex/katex.min.css`
+- `assets/katex/katex.min.js`
+- `assets/katex/auto-render.min.js`

@@ -31,7 +31,7 @@ Core deliverables:
   - Gin/Fiber `Wrap(h, mountPrefix)` only handles routing + `StripPrefix` and delegates to `h`
   - Adapters must not duplicate render/rewrite logic
 - **Assets & rendering**
-  - Built-in assets: `/_assets/wiki.css`, `/_assets/mermaid.min.js` (embedded in the library; no CDN)
+  - Built-in assets: `/_assets/wiki.css`, `/_assets/mermaid.min.js` (embedded by default; CDN is optional via config)
   - Markdown -> HTML must include base CSS and Mermaid init script (client-side by default)
 - **Link rewriting (core value)**
   - Rewrite `file://<repoRelPath>#Lx-Ly` to GitHub links: `{RepoURL}/blob/{Ref}/{Subdir}{repoRelPath}{fragment}`
@@ -70,7 +70,7 @@ Core deliverables:
 - Repository URL: `https://github.com/nerdneilsfield/go-embed-qorder-wiki`
 
 ## Important Constraints
-- **Offline/no CDN**: CSS/Mermaid assets are embedded in the library
+- **Offline-first**: assets are embedded by default; CDN is optional via config
 - **Mount path external**: `Config` must not include mount path; adapters/host must `StripPrefix`
 - **Secure by default**: reject traversal, listing off by default, no script execution
 - **Traceability**: file:// rewrites must target `{Ref}`-accurate GitHub blob URLs (branch/tag/commit)
