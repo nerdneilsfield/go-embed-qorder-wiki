@@ -7,7 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/nerdneilsfield/go-embed-qorder-wiki"
+	repowiki "github.com/nerdneilsfield/go-embed-qorder-wiki"
 )
 
 func TestWrap(t *testing.T) {

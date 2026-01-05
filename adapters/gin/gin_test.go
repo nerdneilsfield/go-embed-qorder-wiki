@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/nerdneilsfield/go-embed-qorder-wiki"
 	gingonic "github.com/gin-gonic/gin"
+	repowiki "github.com/nerdneilsfield/go-embed-qorder-wiki"
 )
 
 func TestWrap(t *testing.T) {

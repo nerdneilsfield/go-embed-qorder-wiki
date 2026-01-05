@@ -12,7 +12,7 @@ import (
 
 const (
 	defaultContentDir = "content"
-	defaultHome        = "主页.md"
+	defaultHome       = "主页.md"
 )
 
 type handler struct {

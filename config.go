@@ -24,8 +24,8 @@ type KaTeXCDNConfig struct {
 
 // KaTeXConfig configures KaTeX rendering for math formulas.
 type KaTeXConfig struct {
-	Enabled bool          // enable KaTeX asset injection
-	UseCDN  bool          // use CDN URLs instead of local assets
+	Enabled bool           // enable KaTeX asset injection
+	UseCDN  bool           // use CDN URLs instead of local assets
 	CDN     KaTeXCDNConfig // optional; defaults applied when UseCDN is true
 }
 

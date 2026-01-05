@@ -88,7 +88,7 @@ type linkRewriter struct {
 	git GitSource
 }
 
-func (r *linkRewriter) Transform(node *ast.Document, reader textm.Reader, pc parser.Context) {
+func (r *linkRewriter) Transform(node *ast.Document, _ textm.Reader, _ parser.Context) {
 	_ = ast.Walk(node, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
