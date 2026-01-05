@@ -2,7 +2,7 @@ package repowiki
 
 import "bytes"
 
-func renderPage(body []byte, assetPrefix string, assets AssetConfig) []byte {
+func renderPage(body []byte, navHTML string, assetPrefix string, assets AssetConfig) []byte {
 	cssPath := assetPrefix + "_assets/wiki.css"
 	mermaidPath := assetPrefix + "_assets/mermaid.min.js"
 	if assets.Mermaid.UseCDN && assets.Mermaid.CDNURL != "" {
@@ -39,9 +39,25 @@ func renderPage(body []byte, assetPrefix string, assets AssetConfig) []byte {
 	}
 	buf.WriteString("</head>")
 	buf.WriteString("<body>")
-	buf.WriteString("<main>")
-	buf.Write(body)
-	buf.WriteString("</main>")
+	if navHTML != "" {
+		buf.WriteString("<div class=\"layout\">")
+		buf.WriteString("<aside class=\"sidebar\">")
+		buf.WriteString("<div class=\"sidebar-title\">RepoWiki</div>")
+		buf.WriteString(navHTML)
+		buf.WriteString("</aside>")
+		buf.WriteString("<main class=\"content\">")
+		buf.WriteString("<div class=\"page\">")
+		buf.Write(body)
+		buf.WriteString("</div>")
+		buf.WriteString("</main>")
+		buf.WriteString("</div>")
+	} else {
+		buf.WriteString("<main class=\"content content--solo\">")
+		buf.WriteString("<div class=\"page\">")
+		buf.Write(body)
+		buf.WriteString("</div>")
+		buf.WriteString("</main>")
+	}
 	buf.WriteString("<script src=\"")
 	buf.WriteString(mermaidPath)
 	buf.WriteString("\"></script>")

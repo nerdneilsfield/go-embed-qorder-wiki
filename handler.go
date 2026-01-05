@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"sync"
 
 	"github.com/yuin/goldmark"
 )
@@ -24,6 +25,9 @@ type handler struct {
 	enableDirList bool
 	enableDirIdx  bool
 	markdown      goldmark.Markdown
+	navOnce       sync.Once
+	navTree       *navTree
+	navErr        error
 }
 
 // New constructs a relative-root handler for embedded RepoWiki content.
@@ -86,7 +90,7 @@ func New(cfg Config) (http.Handler, error) {
 		assets:        assets,
 		enableDirList: cfg.EnableDirList,
 		enableDirIdx:  cfg.EnableDirIndex,
-		markdown:      newMarkdownRenderer(cfg.Git),
+		markdown:      newMarkdownRenderer(cfg.Git, contentDir),
 	}, nil
 }
 
@@ -138,14 +142,15 @@ func (h *handler) serveMarkdown(w http.ResponseWriter, r *http.Request, contentP
 		return
 	}
 
-	body, err := renderMarkdown(h.markdown, payload)
+	linkPrefix := assetPrefixForPath(requestPath)
+	body, err := renderMarkdown(h.markdown, payload, linkPrefix)
 	if err != nil {
 		http.Error(w, "render failed", http.StatusInternalServerError)
 		return
 	}
 
-	assetPrefix := assetPrefixForPath(requestPath)
-	page := renderPage(body, assetPrefix, h.assets)
+	navHTML := h.navigationHTML(requestPath, linkPrefix)
+	page := renderPage(body, navHTML, linkPrefix, h.assets)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -178,4 +183,20 @@ func (h *handler) serveAsset(w http.ResponseWriter, requestPath string) bool {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
 	return true
+}
+
+func (h *handler) navigationHTML(requestPath string, linkPrefix string) string {
+	tree, err := h.navData()
+	if err != nil || tree == nil || len(tree.Items) == 0 {
+		return ""
+	}
+	currentPath := normalizeCurrentPath(requestPath, h.home)
+	return renderNavigation(tree.Items, currentPath, linkPrefix)
+}
+
+func (h *handler) navData() (*navTree, error) {
+	h.navOnce.Do(func() {
+		h.navTree, h.navErr = loadNavTree(h.rootFS, h.contentDir)
+	})
+	return h.navTree, h.navErr
 }

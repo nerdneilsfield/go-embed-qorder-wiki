@@ -38,7 +38,7 @@ func TestServeHomeDefault(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), "<h1>Home</h1>") {
+	if !strings.Contains(rec.Body.String(), "<h1 id=\"Home\">Home</h1>") {
 		t.Fatalf("expected rendered home content")
 	}
 }

@@ -2,6 +2,7 @@ package repowiki
 
 import (
 	"bytes"
+	"strings"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
@@ -12,14 +13,19 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-func newMarkdownRenderer(git GitSource) goldmark.Markdown {
+var linkPrefixKey = parser.NewContextKey()
+
+func newMarkdownRenderer(git GitSource, contentDir string) goldmark.Markdown {
 	return goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
 		goldmark.WithRendererOptions(
 			renderer.WithNodeRenderers(util.Prioritized(&codeBlockRenderer{}, 0)),
 		),
 		goldmark.WithParserOptions(
-			parser.WithASTTransformers(util.Prioritized(&linkRewriter{git: git}, 100)),
+			parser.WithASTTransformers(
+				util.Prioritized(&linkRewriter{git: git, contentDir: contentDir}, 100),
+				util.Prioritized(&headingIDTransformer{}, 200),
+			),
 		),
 	)
 }
@@ -76,19 +82,23 @@ func writeCodeLines(w util.BufWriter, lines *textm.Segments, source []byte) {
 	}
 }
 
-func renderMarkdown(md goldmark.Markdown, source []byte) ([]byte, error) {
+func renderMarkdown(md goldmark.Markdown, source []byte, linkPrefix string) ([]byte, error) {
 	var buf bytes.Buffer
-	if err := md.Convert(source, &buf); err != nil {
+	ctx := parser.NewContext()
+	ctx.Set(linkPrefixKey, linkPrefix)
+	if err := md.Convert(source, &buf, parser.WithContext(ctx)); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
 }
 
 type linkRewriter struct {
-	git GitSource
+	git        GitSource
+	contentDir string
 }
 
-func (r *linkRewriter) Transform(node *ast.Document, _ textm.Reader, _ parser.Context) {
+func (r *linkRewriter) Transform(node *ast.Document, _ textm.Reader, pc parser.Context) {
+	linkPrefix, _ := pc.Get(linkPrefixKey).(string)
 	_ = ast.Walk(node, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -97,10 +107,55 @@ func (r *linkRewriter) Transform(node *ast.Document, _ textm.Reader, _ parser.Co
 		if !ok {
 			return ast.WalkContinue, nil
 		}
-		rewritten, ok := rewriteFileLink(string(link.Destination), r.git)
+		dest := string(link.Destination)
+		rewritten, ok := rewriteFileLink(dest, r.git)
 		if ok {
 			link.Destination = []byte(rewritten)
+			return ast.WalkContinue, nil
+		}
+		if normalized, ok := normalizeWikiLink(dest, r.contentDir); ok {
+			link.Destination = []byte(applyLinkPrefix(normalized, linkPrefix))
 		}
 		return ast.WalkContinue, nil
 	})
+}
+
+type headingIDTransformer struct{}
+
+func (t *headingIDTransformer) Transform(node *ast.Document, reader textm.Reader, _ parser.Context) {
+	source := reader.Source()
+	_ = ast.Walk(node, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		heading, ok := n.(*ast.Heading)
+		if !ok {
+			return ast.WalkContinue, nil
+		}
+		text := strings.Join(strings.Fields(headingText(heading, source)), " ")
+		if text == "" {
+			return ast.WalkContinue, nil
+		}
+		heading.SetAttributeString("id", []byte(text))
+		return ast.WalkContinue, nil
+	})
+}
+
+func headingText(node ast.Node, source []byte) string {
+	var buf strings.Builder
+	var walk func(ast.Node)
+	walk = func(n ast.Node) {
+		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+			switch v := child.(type) {
+			case *ast.Text:
+				buf.Write(v.Segment.Value(source))
+			case *ast.String:
+				buf.Write(v.Value)
+			default:
+				walk(child)
+			}
+		}
+	}
+	walk(node)
+	return buf.String()
 }

@@ -72,6 +72,11 @@ app.All("/wiki/*", fiberadapter.Wrap(handler, "/wiki"))
 - `Home` 默认 `主页.md`。
 - 设置 `GitSource` 可将 `file://` 链接改写为 GitHub `blob/{ref}`。
 
+## 导航与锚点
+- 侧边栏导航会在存在 `meta/repowiki-metadata.json` 时自动生成。
+- 标题 ID 稳定，兼容 Qoder 的锚点（例如 `#项目结构`）。
+- 以 `content/` 开头的链接会被规范化为挂载路径下的路由链接。
+
 ## 资源配置（CDN + KaTeX）
 Mermaid 和 KaTeX 可选择本地资源或 CDN。启用 CDN 后如未提供 URL，会使用默认值。
 

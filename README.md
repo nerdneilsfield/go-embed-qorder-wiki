@@ -74,6 +74,11 @@ app.All("/wiki/*", fiberadapter.Wrap(handler, "/wiki"))
 - `Home` defaults to `主页.md`.
 - `GitSource` enables `file://` link rewrites to GitHub `blob/{ref}` URLs.
 
+## Navigation and Anchors
+- Sidebar navigation is built from `meta/repowiki-metadata.json` when present.
+- Heading IDs are stable and match Qoder-style anchors (e.g. `#项目结构`).
+- Links that start with `content/` are normalized to routed paths under the mount prefix.
+
 ## Asset Options (CDN + KaTeX)
 Mermaid and KaTeX can be served from local assets or CDN. CDN URLs are optional; defaults are used when omitted.
 
