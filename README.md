@@ -4,7 +4,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/nerdneilsfield/go-embed-qorder-wiki)](https://goreportcard.com/report/github.com/nerdneilsfield/go-embed-qorder-wiki)
 [![Go Test](https://github.com/nerdneilsfield/go-embed-qorder-wiki/actions/workflows/go-test.yml/badge.svg)](https://github.com/nerdneilsfield/go-embed-qorder-wiki/actions/workflows/go-test.yml)
 
-English README. 中文说明见 [README_ZH.md](README_ZH.md).
+English README. Chinese version: [README_ZH.md](README_ZH.md).
 
 ## Overview
 This is a **Go library** that embeds Qoder RepoWiki content into a single binary and serves it via an attachable sub-router (e.g. `/wiki`).
